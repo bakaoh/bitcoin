@@ -10,6 +10,7 @@
 #include <vector>
 
 class MuSig2KeyAggCacheImpl;
+class MuSig2SecNonceImpl;
 
 class MuSig2KeyAggCache
 {
@@ -26,5 +27,39 @@ public:
 bool GetMuSig2KeyAggCache(const std::vector<CPubKey>& pubkeys, MuSig2KeyAggCache& keyagg_cache);
 std::optional<CPubKey> GetCPubKeyFromMuSig2KeyAggCache(MuSig2KeyAggCache& cache);
 std::optional<CPubKey> MuSig2AggregatePubkeys(const std::vector<CPubKey>& pubkeys);
+
+/**
+ * MuSig2SecNonce encapsulates a secret nonce in use in a MuSig2 signing session.
+ * Since this nonce persists outside of libsecp256k1 signing code, we must handle
+ * its construction and destruction ourselves.
+ * The secret nonce must be kept a secret, otherwise the private key may be leaked.
+ * As such, it needs to be treated in the same way that CKeys are treated.
+ * So this class handles the secure allocation of the secp25k1_musig_secnonce object
+ * that libsecp256k1 uses, and only gives out references to this object to avoid
+ * any possibility of copies being made. Furthermore, objects of this class are not
+ * copyable to avoid nonce reuse.
+*/
+class MuSig2SecNonce
+{
+private:
+    //! The actual secnonce itself
+    secure_unique_ptr<secp256k1_musig_secnonce> m_nonce;
+
+public:
+    MuSig2SecNonce();
+    MuSig2SecNonce(MuSig2SecNonce&&) noexcept;
+    MuSig2SecNonce& operator=(MuSig2SecNonce&&) noexcept;
+    ~MuSig2SecNonce();
+
+    // Delete copy constructors
+    MuSig2SecNonce(const MuSig2SecNonce&) = delete;
+    MuSig2SecNonce& operator=(const MuSig2SecNonce&) = delete;
+
+    // Returns a pointer to the nonce. Callers should cast this to secp256k1_musig_secnonce.
+    void* Get() const;
+
+    void Invalidate();
+    bool IsValid();
+};
 
 #endif // BITCOIN_MUSIG_H
