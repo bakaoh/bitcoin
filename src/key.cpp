@@ -448,7 +448,7 @@ std::optional<uint256> CKey::CreateMuSig2PartialSig(const uint256& hash, const C
 
     // Create musig_session
     secp256k1_musig_session session;
-    if (!secp256k1_musig_nonce_process(secp256k1_context_sign, &session, &aggnonce, hash.data(), cache_ptr)) {
+    if (!secp256k1_musig_nonce_process(secp256k1_context_sign, &session, &aggnonce, hash.data(), cache_ptr, nullptr)) {
         return std::nullopt;
     }
 
